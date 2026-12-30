@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RagKnowledgeAssistant.API/RagKnowledgeAssistant.API.csproj" />
+    <Project Path="src/RagKnowledgeAssistant.Application/RagKnowledgeAssistant.Application.csproj" />
+    <Project Path="src/RagKnowledgeAssistant.Domain/RagKnowledgeAssistant.Domain.csproj" />
+    <Project Path="src/RagKnowledgeAssistant.Infrastructure/RagKnowledgeAssistant.Infrastructure.csproj" />
+  </Folder>
+</Solution>
