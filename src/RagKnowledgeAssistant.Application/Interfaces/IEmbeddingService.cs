@@ -12,5 +12,9 @@ namespace RagKnowledgeAssistant.Application.Interfaces
         Task<EmbeddingResponse> GenerateAsync(
             string text,
             CancellationToken cancellationToken = default);
+
+        Task<List<EmbeddingResponse>> GenerateBatchAsync(
+            List<string> texts,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -22,58 +22,66 @@ public sealed class OllamaEmbeddingService(
         string text,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        var results = await GenerateBatchAsync(
+            [text],
+            cancellationToken);
+
+        return results[0];
+    }
+
+    public async Task<List<EmbeddingResponse>> GenerateBatchAsync(
+        List<string> texts,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+
+        if (texts.Count == 0)
+            return [];
+
+        if (texts.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException(
+                "Input texts cannot contain null or empty values.",
+                nameof(texts));
 
         var client = _httpClientFactory.CreateClient("Ollama");
 
-        var payload = new
+        var request = new
         {
             model = _settings.EmbeddingModel,
-            input = text
+            input = texts
         };
-
-        _logger.LogInformation(
-            "Generating embedding using model: {Model}",
-            _settings.EmbeddingModel);
 
         using var response = await client.PostAsJsonAsync(
             "/api/embed",
-            payload,
+            request,
             cancellationToken);
 
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync(
-                cancellationToken);
+        response.EnsureSuccessStatusCode();
 
-            _logger.LogError(
-                "Ollama embedding failed. Status: {Status}. Error: {Error}",
-                response.StatusCode,
-                error);
-
-            throw new HttpRequestException(
-                $"Ollama embedding failed: {error}",
-                null,
-                response.StatusCode);
-        }
-
-        var result = await response.Content
-            .ReadFromJsonAsync<OllamaEmbeddingApiResponse>(
+        var result = await response.Content.ReadFromJsonAsync<
+            OllamaEmbeddingApiResponse>(
                 cancellationToken: cancellationToken);
 
-        var vector = result?.Embeddings?.FirstOrDefault();
+        if (result?.Embeddings == null)
+            throw new InvalidOperationException(
+                "Ollama returned an empty embedding response.");
 
-        if (vector is null || vector.Length == 0)
+        var dimensions = result.Embeddings[0].Length;
+
+        if (dimensions == 0 ||
+            result.Embeddings.Any(e => e.Length != dimensions))
         {
             throw new InvalidOperationException(
-                "Ollama returned an empty embedding.");
+                "Ollama returned embeddings with invalid dimensions.");
         }
 
-        return new EmbeddingResponse
-        {
-            Vector = vector,
-            Dimensions = vector.Length
-        };
+        return result.Embeddings
+            .Select(e => new EmbeddingResponse
+            {
+                Vector = e,
+                Dimensions = dimensions
+            })
+            .ToList();
     }
 
     private sealed class OllamaEmbeddingApiResponse

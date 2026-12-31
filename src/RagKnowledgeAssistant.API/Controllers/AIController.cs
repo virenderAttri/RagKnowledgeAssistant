@@ -2,6 +2,7 @@
 
 using RagKnowledgeAssistant.Application.DTOs;
 using RagKnowledgeAssistant.Application.Interfaces;
+using RagKnowledgeAssistant.Infrastructure.DocumentProcessing;
 
 namespace RagKnowledgeAssistant.API.Controllers;
 
@@ -9,10 +10,12 @@ namespace RagKnowledgeAssistant.API.Controllers;
 [Route("api/[controller]")]
 public class AIController(
     IChatService chatService,
-    IEmbeddingService embeddingService) : ControllerBase
+    IEmbeddingService embeddingService,
+    ITextChunkingService textChunkingService) : ControllerBase
 {
     private readonly IChatService _chatService = chatService;
     private readonly IEmbeddingService _embeddingService = embeddingService;
+    private readonly ITextChunkingService _textChunkingService = textChunkingService;
 
     [HttpPost("chat")]
     [ProducesResponseType(typeof(ChatResponse), StatusCodes.Status200OK)]
@@ -33,10 +36,37 @@ public class AIController(
         [FromBody] EmbeddingRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _embeddingService.GenerateAsync(
-            request.Text,
-            cancellationToken);
+        var texts = new List<string>
+                    {
+                        "ASP.NET Core is a web development framework.",
+                        "Entity Framework Core is an ORM for .NET.",
+                        "PostgreSQL supports vector similarity search."
+                    };
 
-        return Ok(result);
+        var embeddings = await _embeddingService.GenerateBatchAsync(texts);
+        //var result = await _embeddingService.GenerateAsync(
+        //    request.Text,
+        //    cancellationToken);
+
+        return Ok(embeddings);
+    }
+
+    [HttpPost("chunking")]
+    [ProducesResponseType(typeof(List<DocumentChunk>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<DocumentChunk>>> CreateChunks(CancellationToken cancellationToken)
+    {
+        var chunkingService = new TextChunkingService();
+
+        var pages = new List<ExtractedPage>
+                    {
+                        new()
+                        {
+                            PageNumber = 1,
+                            Content = new string('A', 2500)
+                        }
+                    };
+        var chunks = chunkingService.CreateChunks(pages, chunkSize: 1000, overlap: 150);
+
+        return Ok(chunks);
     }
 }

@@ -1,10 +1,16 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using RagKnowledgeAssistant.Application.Interfaces;
+using RagKnowledgeAssistant.Application.Services;
 using RagKnowledgeAssistant.Infrastructure.AI;
 using RagKnowledgeAssistant.Infrastructure.Configuration;
+using RagKnowledgeAssistant.Infrastructure.DocumentProcessing;
+using RagKnowledgeAssistant.Infrastructure.Persistence;
+using RagKnowledgeAssistant.Infrastructure.Persistence.Repositories;
+using RagKnowledgeAssistant.Infrastructure.Services;
 
 namespace RagKnowledgeAssistant.Infrastructure;
 
@@ -47,9 +53,33 @@ public static class DependencyInjection
                 settings.TimeoutSeconds);
         });
 
+        services.AddDbContext<RagKnowledgeDbContext>(options =>
+        {
+            options.UseNpgsql(
+                configuration.GetConnectionString("RagKnowledgeDb"),
+                npgsqlOptions =>
+                {
+                    npgsqlOptions.UseVector();
+                });
+        });
+
+
+
         services.AddScoped<IChatService, OllamaChatService>();
 
         services.AddScoped<IEmbeddingService, OllamaEmbeddingService>();
+
+        services.AddScoped<IDocumentTextExtractor, DocumentTextExtractor>();
+
+        services.AddScoped<ITextChunkingService, TextChunkingService>();
+
+        services.AddScoped<IDocumentIngestionService, DocumentIngestionService>();
+
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+
+        services.AddScoped<IVectorSearchRepository, SemanticSearchRepository>();
+
+        services.AddScoped<ISemanticSearchService, SemanticSearchService>();
 
         return services;
     }
