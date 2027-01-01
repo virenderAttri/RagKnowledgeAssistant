@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 using RagKnowledgeAssistant.Application.Interfaces;
 using RagKnowledgeAssistant.Application.Services;
+using RagKnowledgeAssistant.Application.Settings;
 using RagKnowledgeAssistant.Infrastructure.AI;
 using RagKnowledgeAssistant.Infrastructure.Configuration;
 using RagKnowledgeAssistant.Infrastructure.DocumentProcessing;
@@ -63,7 +64,8 @@ public static class DependencyInjection
                 });
         });
 
-
+        services.Configure<RagSettings>(
+    configuration.GetSection("RagSettings"));
 
         services.AddScoped<IChatService, OllamaChatService>();
 

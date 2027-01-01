@@ -1,14 +1,19 @@
-﻿using RagKnowledgeAssistant.Application.DTOs;
+﻿using Microsoft.Extensions.Options;
+using RagKnowledgeAssistant.Application.DTOs;
 using RagKnowledgeAssistant.Application.Interfaces;
+using RagKnowledgeAssistant.Application.Settings;
 
 namespace RagKnowledgeAssistant.Application.Services;
 
 public sealed class SemanticSearchService(
     IEmbeddingService embeddingService,
-    IVectorSearchRepository vectorSearchRepository) : ISemanticSearchService
+    IVectorSearchRepository vectorSearchRepository,
+    IOptions<RagSettings> ragOptions) : ISemanticSearchService
 {
     private readonly IEmbeddingService _embeddingService = embeddingService;
     private readonly IVectorSearchRepository _vectorSearchRepository = vectorSearchRepository;
+
+    private readonly RagSettings _ragSettings = ragOptions.Value;
 
     public async Task<List<SearchResult>> SearchAsync(
         SearchRequest request,
@@ -30,9 +35,12 @@ public sealed class SemanticSearchService(
                 "Query embedding dimensions do not match stored document embeddings.");
         }
 
-        return await _vectorSearchRepository.SearchAsync(
-            embeddingResponse.Vector,
-            request.TopK,
-            cancellationToken);
+        var results = await _vectorSearchRepository.SearchAsync(embeddingResponse.Vector, request.TopK,
+    cancellationToken);
+
+        return results
+            .Where(x => x.SimilarityScore >=
+                        _ragSettings.MinimumSimilarityScore)
+            .ToList();
     }
 }

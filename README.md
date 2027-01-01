@@ -44,7 +44,12 @@ C#, .NET 8, ASP.NET Core Web API, Entity Framework Core, PostgreSQL 16 with pgve
 git clone https://github.com/virenderAttri/RagKnowledgeAssistant.git
 cd RagKnowledgeAssistant
 
-# 1. Start PostgreSQL with pgvector
+# 1. Set your own local database password
+# Create a file named .env in the root folder with this line:
+#   POSTGRES_PASSWORD=YourLocalPassword
+dotnet user-secrets set "ConnectionStrings:RagKnowledgeDb" "Host=localhost;Port=5432;Database=RagKnowledgeDb;Username=ragadmin;Password=YourLocalPassword" --project src/RagKnowledgeAssistant.API
+
+# Start PostgreSQL with pgvector
 docker compose up -d
 
 # 2. Download the models
@@ -61,7 +66,7 @@ dotnet run --project src/RagKnowledgeAssistant.API --launch-profile http
 
 Open Swagger at `http://localhost:5154/swagger`.
 
-Ollama and database settings are in `src/RagKnowledgeAssistant.API/appsettings.json`. The database password in this repository is for local development only.
+Ollama settings are in `src/RagKnowledgeAssistant.API/appsettings.json`. The database connection string is kept in .NET user secrets and the Docker password in a local `.env` file, so neither is committed.
 
 ## API
 
